@@ -4,6 +4,7 @@ import ComfortBars from '../components/ComfortBars.jsx'
 import MeetupCard from '../components/MeetupCard.jsx'
 import ReportForm from '../components/ReportForm.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
+import useMeetupActions from '../hooks/useMeetupActions.js'
 import { api } from '../lib/api'
 import { CATEGORY_LABEL, formatDate } from '../lib/format'
 
@@ -16,7 +17,7 @@ export default function ZonePage() {
   const [joinedIds, setJoinedIds] = useState(new Set())
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [checkingIn, setCheckingIn] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -27,22 +28,33 @@ export default function ZonePage() {
     }
   }, [id])
 
+  const loadJoined = useCallback(async () => {
+    if (!user) {
+      setJoinedIds(new Set())
+      return
+    }
+    try {
+      const page = await api('/me/meetups')
+      setJoinedIds(new Set(page.data.map((m) => m.id)))
+    } catch {
+      /* daftar sesi yang diikuti tidak kritis */
+    }
+  }, [user])
+
   useEffect(() => {
     load()
   }, [load])
 
   useEffect(() => {
-    if (!user) {
-      setJoinedIds(new Set())
-      return
-    }
-    api('/me/meetups')
-      .then((page) => setJoinedIds(new Set(page.data.map((m) => m.id))))
-      .catch(() => {})
-  }, [user])
+    loadJoined()
+  }, [loadJoined])
+
+  const actions = useMeetupActions(async () => {
+    await Promise.all([load(), loadJoined()])
+  })
 
   async function checkIn() {
-    setBusy(true)
+    setCheckingIn(true)
     setNotice('')
     try {
       await api('/check-ins', { method: 'POST', body: { quiet_zone_id: zone.id } })
@@ -51,26 +63,7 @@ export default function ZonePage() {
       if (err.status === 409) navigate('/session') // sudah ada check-in aktif
       else setNotice(err.message)
     } finally {
-      setBusy(false)
-    }
-  }
-
-  async function toggleMeetup(meetup, join) {
-    setBusy(true)
-    setNotice('')
-    try {
-      await api(`/meetups/${meetup.id}/${join ? 'join' : 'leave'}`, { method: join ? 'POST' : 'DELETE' })
-      setJoinedIds((prev) => {
-        const next = new Set(prev)
-        if (join) next.add(meetup.id)
-        else next.delete(meetup.id)
-        return next
-      })
-      await load()
-    } catch (err) {
-      setNotice(err.message)
-    } finally {
-      setBusy(false)
+      setCheckingIn(false)
     }
   }
 
@@ -93,7 +86,7 @@ export default function ZonePage() {
           <button
             type="button"
             onClick={checkIn}
-            disabled={busy}
+            disabled={checkingIn}
             className="rounded-full bg-sage-deep px-5 py-2.5 text-sm font-medium text-white hover:bg-sage-deep/90 disabled:opacity-60"
           >
             Check-in di sini
@@ -105,13 +98,16 @@ export default function ZonePage() {
         )}
       </header>
 
-      {notice && <p role="alert" className="text-sm text-clay">{notice}</p>}
+      {(notice || actions.error) && <p role="alert" className="text-sm text-clay">{notice || actions.error}</p>}
 
       <div className="grid gap-6 md:grid-cols-2">
         <section className="rounded-2xl border border-line bg-paper p-5">
           <h2 className="text-xl font-semibold">Kenyamanan sensorik</h2>
           <p className="mb-4 text-sm text-muted">Dari {zone.reports_count} laporan pengguna.</p>
           <ComfortBars noise={zone.avg_noise} crowd={zone.avg_crowd} lighting={zone.avg_lighting} />
+          <p className="mt-4 text-xs text-muted">
+            Data awal pada prototipe ini berupa simulasi untuk demo. Angka akan terus diperbarui oleh laporan pengguna.
+          </p>
         </section>
 
         <section className="rounded-2xl border border-line bg-paper p-5">
@@ -128,10 +124,20 @@ export default function ZonePage() {
       </div>
 
       <section>
-        <h2 className="mb-3 text-xl font-semibold">Pertemuan santai di sini</h2>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xl font-semibold">Pertemuan santai di sini</h2>
+          {user ? (
+            <Link to={`/meetups?zone=${zone.id}`} className="rounded-full bg-sun px-4 py-1.5 text-sm font-medium text-ink hover:bg-sun/80">
+              Buat sesi di zona ini
+            </Link>
+          ) : (
+            <Link to="/login" className="text-sm font-medium text-sage-deep underline">Masuk untuk membuat sesi</Link>
+          )}
+        </div>
+
         {zone.upcoming_meetups.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-line p-4 text-sm text-muted">
-            Belum ada sesi yang dijadwalkan. <Link to="/meetups" className="font-medium text-sage-deep underline">Buat sesi pertama</Link>.
+            Belum ada sesi yang dijadwalkan di sini.
           </p>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -142,9 +148,11 @@ export default function ZonePage() {
                 canAct={Boolean(user)}
                 isHost={user?.id === m.host_id}
                 joined={joinedIds.has(m.id)}
-                busy={busy}
-                onJoin={(x) => toggleMeetup(x, true)}
-                onLeave={(x) => toggleMeetup(x, false)}
+                busy={actions.busy}
+                onJoin={actions.join}
+                onLeave={actions.leave}
+                onCancel={actions.cancel}
+                onCheckIn={actions.checkIn}
               />
             ))}
           </div>

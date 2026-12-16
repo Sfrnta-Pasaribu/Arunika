@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import ProposeZoneForm from '../components/ProposeZoneForm.jsx'
 import ZoneMap from '../components/ZoneMap.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 import { api } from '../lib/api'
 import { CATEGORY_LABEL, noiseColor, toNumber } from '../lib/format'
 
@@ -17,7 +19,16 @@ const CROWD_OPTIONS = [
   { value: '3', label: 'Tidak terlalu ramai (≤ 3)' },
 ]
 
+const STEPS = [
+  { n: '1', title: 'Temukan zona tenang', text: 'Peta menampilkan tingkat kebisingan, keramaian, dan pencahayaan dari laporan pengguna.' },
+  { n: '2', title: 'Berkumpul tanpa tekanan', text: 'Gabung sesi kecil berenergi rendah: baca hening, jalan pagi, atau menggambar bersama.' },
+  { n: '3', title: 'Jeda dari layar', text: 'Check-in, nyalakan unplug timer, lalu tulis refleksi untuk melihat rasa tenangmu berkembang.' },
+]
+
 export default function MapPage() {
+  const { user } = useAuth()
+  const navigate = useNavigate()
+
   const [filters, setFilters] = useState({ category: '', max_noise: '', max_crowd: '', q: '' })
   const [position, setPosition] = useState(null) // [lat, lng] pengguna
   const [center, setCenter] = useState(DEFAULT_CENTER)
@@ -26,6 +37,11 @@ export default function MapPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [geoMessage, setGeoMessage] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
+
+  const [proposing, setProposing] = useState(false)
+  const [pick, setPick] = useState(null)
+  const [notice, setNotice] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -51,7 +67,7 @@ export default function MapPage() {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [filters, position])
+  }, [filters, position, reloadKey])
 
   function locateMe() {
     if (!navigator.geolocation) {
@@ -71,6 +87,21 @@ export default function MapPage() {
     )
   }
 
+  function startProposing() {
+    if (!user) {
+      navigate('/login', { state: { from: '/' } })
+      return
+    }
+    setNotice('')
+    setPick(null)
+    setProposing(true)
+  }
+
+  function stopProposing() {
+    setProposing(false)
+    setPick(null)
+  }
+
   const set = (key) => (e) => setFilters((f) => ({ ...f, [key]: e.target.value }))
 
   return (
@@ -78,8 +109,22 @@ export default function MapPage() {
       <section>
         <h1 className="text-3xl font-semibold">Temukan ruang untuk menarik napas</h1>
         <p className="mt-1 max-w-2xl text-muted">
-          Zona tenang di sekitarmu, dinilai dari laporan pengguna lain tentang kebisingan, keramaian, dan pencahayaan.
+          Layar yang menyala terus-menerus melelahkan. ARUNIKA membantumu menemukan tempat tenang di sekitar,
+          bertemu orang lain dengan ritme yang ringan, dan menjeda layar dengan lebih bermakna.
         </p>
+
+        <ol className="mt-4 grid gap-3 sm:grid-cols-3" aria-label="Cara kerja ARUNIKA">
+          {STEPS.map((s) => (
+            <li key={s.n} className="flex gap-3 rounded-2xl border border-line bg-paper p-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sun/30 text-sm font-semibold text-sun-deep" aria-hidden="true">{s.n}</span>
+              <div>
+                <p className="text-sm font-semibold">{s.title}</p>
+                <p className="mt-0.5 text-xs text-muted">{s.text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-2 text-xs text-muted">Mendukung SDG 3: Kehidupan Sehat dan Sejahtera, dengan fokus kesehatan mental dan digital wellbeing.</p>
       </section>
 
       <section aria-label="Filter zona" className="flex flex-wrap items-end gap-3">
@@ -122,18 +167,52 @@ export default function MapPage() {
         >
           {position ? 'Tampilkan semua zona' : 'Zona di sekitarku'}
         </button>
+        <button
+          type="button"
+          onClick={proposing ? stopProposing : startProposing}
+          className="rounded-full border border-line bg-paper px-4 py-2 text-sm font-medium hover:bg-line/60"
+        >
+          {proposing ? 'Batal usul zona' : 'Usulkan zona baru'}
+        </button>
       </section>
 
+      <p className="-mt-2 text-xs text-muted">
+        Lokasimu hanya dipakai untuk mencari zona terdekat dan tidak disimpan.
+      </p>
+
       {geoMessage && <p role="status" className="text-sm text-muted">{geoMessage}</p>}
+      {notice && <p role="status" className="rounded-xl bg-sage/15 px-3 py-2 text-sm text-sage-deep">{notice}</p>}
       {error && <p role="alert" className="text-sm text-clay">{error}</p>}
+
+      {proposing && (
+        <ProposeZoneForm
+          pick={pick}
+          onCancel={stopProposing}
+          onCreated={(zone) => {
+            stopProposing()
+            setNotice(`Terima kasih! “${zone.name}” sudah ditambahkan. Bantu yang lain dengan mengirim laporan kenyamanannya.`)
+            setReloadKey((k) => k + 1)
+            if (zone.latitude && zone.longitude) setCenter([zone.latitude, zone.longitude])
+          }}
+        />
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
         <div className="h-[55vh] min-h-[360px] overflow-hidden rounded-2xl border border-line lg:h-[65vh]">
-          <ZoneMap zones={zones} center={center} selectedId={selectedId} onSelect={setSelectedId} userPosition={position} />
+          <ZoneMap
+            zones={zones}
+            center={center}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+            userPosition={position}
+            pickMode={proposing}
+            pick={pick}
+            onPick={setPick}
+          />
         </div>
 
         <aside aria-label="Daftar zona" className="max-h-[65vh] space-y-2 overflow-y-auto pr-1">
-          <div className="flex items-center gap-3 px-1 text-xs text-muted">
+          <div className="flex flex-wrap items-center gap-3 px-1 text-xs text-muted">
             <Legend color="#44705a" label="Tenang" />
             <Legend color="#e9a35b" label="Sedang" />
             <Legend color="#c9674b" label="Bising" />

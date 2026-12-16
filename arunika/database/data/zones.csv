@@ -1,0 +1,16 @@
+# DAFTAR ZONA TENANG ARUNIKA
+# Kolom: name,category,latitude,longitude,address,description
+# category: park | library | cafe | other
+# Baris berawalan # dan baris kosong diabaikan. Zona yang namanya sudah ada di database dilewati.
+#
+# PENTING: koordinat di bawah ini PERKIRAAN dari ingatan. Cek tiap tempat di Google Maps sebelum dipakai:
+#   cari nama tempat -> klik kanan pada titiknya -> klik angka koordinat untuk menyalin -> tempel di sini
+#   (urutan Google Maps: lintang/latitude dulu, lalu bujur/longitude; pakai titik sebagai desimal).
+# Tambahkan tempat lain di bawah dengan format yang sama.
+#
+name,category,latitude,longitude,address,description
+Taman Monas (Monumen Nasional),park,-6.1754,106.8272,"Gambir, Jakarta Pusat","Lapangan dan taman luas di sekitar Monumen Nasional, banyak area teduh."
+Taman Lapangan Banteng,park,-6.1700,106.8347,"Sawah Besar, Jakarta Pusat","Taman kota dengan jalur jalan kaki dan area duduk."
+Taman Proklamasi,park,-6.2008,106.8318,"Menteng, Jakarta Pusat","Taman kecil di kawasan Menteng, cocok untuk duduk sejenak."
+Taman Literasi Martha Christina Tiahahu,park,-6.2436,106.7992,"Blok M, Kebayoran Baru, Jakarta Selatan","Taman dengan area baca terbuka."
+Perpustakaan Jakarta (Taman Ismail Marzuki),library,-6.1897,106.8396,"Cikini, Menteng, Jakarta Pusat","Perpustakaan umum milik pemerintah daerah di kompleks Taman Ismail Marzuki."

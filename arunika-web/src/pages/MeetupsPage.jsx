@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import MeetupCard from '../components/MeetupCard.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
+import useMeetupActions from '../hooks/useMeetupActions.js'
 import { api } from '../lib/api'
 import { ENERGY_LABEL } from '../lib/format'
 
@@ -9,12 +10,14 @@ const ACTIVITY_SUGGESTIONS = ['baca hening', 'jalan pagi', 'menggambar', 'menuli
 
 export default function MeetupsPage() {
   const { user } = useAuth()
+  const [params] = useSearchParams()
+  const zoneParam = params.get('zone') || ''
+
   const [energy, setEnergy] = useState('')
   const [meetups, setMeetups] = useState([])
   const [joinedIds, setJoinedIds] = useState(new Set())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
   const [showForm, setShowForm] = useState(false)
 
   const load = useCallback(async () => {
@@ -30,11 +33,17 @@ export default function MeetupsPage() {
     }
   }, [energy])
 
-  const loadJoined = useCallback(() => {
-    if (!user) return setJoinedIds(new Set())
-    api('/me/meetups')
-      .then((page) => setJoinedIds(new Set(page.data.map((m) => m.id))))
-      .catch(() => {})
+  const loadJoined = useCallback(async () => {
+    if (!user) {
+      setJoinedIds(new Set())
+      return
+    }
+    try {
+      const page = await api('/me/meetups')
+      setJoinedIds(new Set(page.data.map((m) => m.id)))
+    } catch {
+      /* tidak kritis */
+    }
   }, [user])
 
   useEffect(() => {
@@ -45,18 +54,14 @@ export default function MeetupsPage() {
     loadJoined()
   }, [loadJoined])
 
-  async function toggle(meetup, join) {
-    setBusy(true)
-    setError('')
-    try {
-      await api(`/meetups/${meetup.id}/${join ? 'join' : 'leave'}`, { method: join ? 'POST' : 'DELETE' })
-      await Promise.all([load(), loadJoined()])
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setBusy(false)
-    }
-  }
+  // datang dari tombol "Buat sesi di zona ini": buka form dengan zona terpilih
+  useEffect(() => {
+    if (zoneParam && user) setShowForm(true)
+  }, [zoneParam, user])
+
+  const actions = useMeetupActions(async () => {
+    await Promise.all([load(), loadJoined()])
+  })
 
   return (
     <div className="space-y-5">
@@ -82,6 +87,7 @@ export default function MeetupsPage() {
 
       {showForm && (
         <MeetupForm
+          initialZoneId={zoneParam}
           onCreated={() => {
             setShowForm(false)
             load()
@@ -106,7 +112,7 @@ export default function MeetupsPage() {
         ))}
       </div>
 
-      {error && <p role="alert" className="text-sm text-clay">{error}</p>}
+      {(error || actions.error) && <p role="alert" className="text-sm text-clay">{error || actions.error}</p>}
       {loading && <p className="text-sm text-muted">Memuat sesi…</p>}
       {!loading && meetups.length === 0 && !error && (
         <p className="rounded-2xl border border-dashed border-line p-4 text-sm text-muted">Belum ada sesi mendatang.</p>
@@ -120,9 +126,11 @@ export default function MeetupsPage() {
             canAct={Boolean(user)}
             isHost={user?.id === m.host_id}
             joined={joinedIds.has(m.id)}
-            busy={busy}
-            onJoin={(x) => toggle(x, true)}
-            onLeave={(x) => toggle(x, false)}
+            busy={actions.busy}
+            onJoin={actions.join}
+            onLeave={actions.leave}
+            onCancel={actions.cancel}
+            onCheckIn={actions.checkIn}
           />
         ))}
       </div>
@@ -130,10 +138,10 @@ export default function MeetupsPage() {
   )
 }
 
-function MeetupForm({ onCreated }) {
+function MeetupForm({ initialZoneId, onCreated }) {
   const [zones, setZones] = useState([])
   const [form, setForm] = useState({
-    quiet_zone_id: '',
+    quiet_zone_id: initialZoneId || '',
     title: '',
     description: '',
     activity_type: 'baca hening',

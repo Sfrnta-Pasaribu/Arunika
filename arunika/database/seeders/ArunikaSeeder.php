@@ -25,7 +25,6 @@ class ArunikaSeeder extends Seeder
             ['Taman Suropati', 'park', 'Menteng, Jakarta Pusat', -6.1995, 106.8330, 'Taman rindang dengan banyak bangku teduh.', [2, 2, 4]],
             ['Taman Menteng', 'park', 'Menteng, Jakarta Pusat', -6.1966, 106.8316, 'Luas, cocok untuk jalan pagi santai.', [2, 3, 5]],
             ['Perpustakaan Nasional', 'library', 'Medan Merdeka Selatan, Jakarta Pusat', -6.1809, 106.8281, 'Ruang baca sunyi di beberapa lantai.', [1, 2, 3]],
-            ['Kafe Baca Contoh', 'cafe', 'Jakarta Pusat (data contoh)', -6.1900, 106.8300, 'Kafe kecil dengan musik pelan dan pencahayaan hangat.', [2, 2, 2]],
         ];
 
         foreach ($zones as [$name, $cat, $addr, $lat, $lng, $desc, [$noise, $crowd, $light]]) {
