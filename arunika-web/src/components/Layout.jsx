@@ -109,9 +109,6 @@ export default function Layout() {
                     <NavLink to="/progress" className={navClass}>
                       Perkembangan
                     </NavLink>
-                    <NavLink to={`/profil/${user.id}`} className={navClass}>
-                      Profil
-                    </NavLink>
                   </>
                 )}
               </>
