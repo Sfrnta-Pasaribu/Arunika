@@ -2,9 +2,38 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 
 const navClass = ({ isActive }) =>
-  `rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
-    isActive ? 'bg-sage-deep text-white' : 'text-ink hover:bg-line/60'
+  `rounded-full px-3.5 py-1.5 text-sm font-medium transition-all duration-200 ${
+    isActive
+      ? 'bg-sage-deep text-white shadow-xs'
+      : 'text-ink/80 hover:bg-line/55 hover:text-ink'
   }`
+
+function LogoMark({ size = 'md' }) {
+  const dimensions = size === 'sm' ? { width: 20, height: 18 } : { width: 34, height: 32 }
+
+  return (
+    <svg
+      width={dimensions.width}
+      height={dimensions.height}
+      viewBox="0 0 40 36"
+      aria-hidden="true"
+      className="shrink-0 overflow-visible"
+    >
+      {/* Setengah matahari terbit & 3 sinar */}
+      <g className="transition-transform duration-300 ease-out group-hover:-translate-y-0.5">
+        <path d="M5 26 A15 15 0 0 1 35 26 Z" className="fill-sun" />
+        <g strokeWidth="2.4" strokeLinecap="round" className="stroke-sun">
+          <line x1="20" y1="6.5" x2="20" y2="2.5" />
+          <line x1="6.6" y1="12.6" x2="3.8" y2="9.8" />
+          <line x1="33.4" y1="12.6" x2="36.2" y2="9.8" />
+        </g>
+      </g>
+      {/* Garis horizon dan pantulan lembut */}
+      <line x1="2.5" y1="26" x2="37.5" y2="26" strokeWidth="2.8" strokeLinecap="round" className="stroke-sage-deep" />
+      <line x1="9.5" y1="31.5" x2="30.5" y2="31.5" strokeWidth="2" strokeLinecap="round" opacity="0.45" className="stroke-sage-deep" />
+    </svg>
+  )
+}
 
 export default function Layout() {
   const { user, logout } = useAuth()
@@ -12,15 +41,25 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-[1000] border-b border-line bg-cream/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-          <Link to="/" className="flex items-center gap-2">
-            <span aria-hidden="true" className="h-6 w-6 rounded-full bg-gradient-to-br from-sun to-clay" />
-            <span className="font-display text-xl font-semibold tracking-wide">ARUNIKA</span>
+      <header className="sticky top-0 z-[1000] border-b border-white/75 bg-white/65 shadow-[0_6px_24px_-12px_rgba(36,48,44,0.12)] backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-3 sm:px-6">
+          <Link
+            to="/"
+            aria-label="ARUNIKA Beranda"
+            className="group flex items-center gap-2.5 rounded-full py-0.5 pr-1 transition-opacity hover:opacity-90"
+          >
+            <LogoMark />
+            <span className="font-display text-xl font-semibold tracking-wide text-ink">ARUNIKA</span>
           </Link>
 
-          <nav className="flex flex-wrap items-center gap-1" aria-label="Navigasi utama">
+          <nav
+            className="flex flex-wrap items-center gap-1 rounded-2xl border border-white/80 bg-white/60 p-1 shadow-[0_2px_10px_-6px_rgba(36,48,44,0.1)] sm:rounded-full"
+            aria-label="Navigasi utama"
+          >
             <NavLink to="/" end className={navClass}>
+              Beranda
+            </NavLink>
+            <NavLink to="/peta" className={navClass}>
               Peta
             </NavLink>
             <NavLink to="/meetups" className={navClass}>
@@ -41,24 +80,32 @@ export default function Layout() {
           <div className="flex items-center gap-2 text-sm">
             {user ? (
               <>
-                <span className="hidden text-muted sm:inline">Halo, {user.name.split(' ')[0]}</span>
+                <span className="hidden rounded-full bg-paper/80 px-3 py-1 text-xs font-medium text-muted ring-1 ring-line/70 sm:inline">
+                  Halo, {user.name.split(' ')[0]}
+                </span>
                 <button
                   type="button"
                   onClick={async () => {
                     await logout()
                     navigate('/')
                   }}
-                  className="rounded-full border border-line px-3 py-1.5 font-medium hover:bg-line/60"
+                  className="cursor-pointer rounded-full border border-line bg-paper px-3.5 py-1.5 font-medium text-ink shadow-xs transition-all duration-200 hover:border-sage/50 hover:bg-line/50 active:scale-[0.98]"
                 >
                   Keluar
                 </button>
               </>
             ) : (
               <>
-                <Link to="/login" className="rounded-full px-3 py-1.5 font-medium hover:bg-line/60">
+                <Link
+                  to="/login"
+                  className="rounded-full px-3.5 py-1.5 font-medium text-ink/85 transition-colors duration-200 hover:bg-line/55 hover:text-ink"
+                >
                   Masuk
                 </Link>
-                <Link to="/register" className="rounded-full bg-sun px-3 py-1.5 font-medium text-ink hover:bg-sun/80">
+                <Link
+                  to="/register"
+                  className="rounded-full bg-sun px-4 py-1.5 font-medium text-ink shadow-xs transition-all duration-200 hover:bg-sun/85 hover:shadow-sm active:scale-[0.98]"
+                >
                   Daftar
                 </Link>
               </>
@@ -67,12 +114,15 @@ export default function Layout() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <Outlet />
       </main>
 
-      <footer className="border-t border-line py-4 text-center text-xs text-muted">
-        ARUNIKA · Awali hari dengan lebih bermakna
+      <footer className="border-t border-line/80 bg-paper/55 py-5">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-center gap-1.5 px-4 text-center text-xs text-muted sm:flex-row sm:gap-2.5">
+          <LogoMark size="sm" />
+          <span>ARUNIKA · Awali hari dengan lebih bermakna</span>
+        </div>
       </footer>
     </div>
   )

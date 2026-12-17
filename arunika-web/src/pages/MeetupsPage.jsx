@@ -63,27 +63,45 @@ export default function MeetupsPage() {
     await Promise.all([load(), loadJoined()])
   })
 
+  function toggleFormFromCard() {
+    setShowForm((v) => {
+      const next = !v
+      if (next) window.scrollTo({ top: 0, behavior: 'smooth' })
+      return next
+    })
+  }
+
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-semibold">Pertemuan santai</h1>
-          <p className="mt-1 max-w-xl text-muted">
-            Sesi kecil di zona tenang. Datang seadanya, tanpa tekanan untuk banyak bicara.
-          </p>
+    <div className="space-y-4">
+      <section className="rounded-2xl border border-line/80 bg-paper/75 px-4 py-3.5 sm:px-5 sm:py-4">
+        <div className="flex items-center justify-between gap-3 sm:gap-5">
+          <div className="min-w-0">
+            <h1 className="text-2xl leading-tight font-semibold sm:text-[1.75rem]">Pertemuan santai</h1>
+            <p className="mt-1 max-w-xl text-sm leading-snug text-muted">
+              Sesi kecil di zona tenang. Datang seadanya, tanpa tekanan untuk banyak bicara.
+            </p>
+            <div className="mt-3">
+              {user ? (
+                <button
+                  type="button"
+                  onClick={() => setShowForm((v) => !v)}
+                  className="cursor-pointer rounded-full bg-sun px-4 py-2 text-sm font-medium text-ink shadow-xs transition-all duration-200 hover:bg-sun/85 active:scale-[0.98]"
+                >
+                  {showForm ? 'Tutup form' : 'Buat sesi'}
+                </button>
+              ) : (
+                <Link
+                  to="/login"
+                  className="inline-flex items-center rounded-full bg-sun/85 px-4 py-2 text-sm font-medium text-ink shadow-xs transition-all duration-200 hover:bg-sun"
+                >
+                  Masuk untuk membuat sesi
+                </Link>
+              )}
+            </div>
+          </div>
+          <MorningWalkIllustration />
         </div>
-        {user ? (
-          <button
-            type="button"
-            onClick={() => setShowForm((v) => !v)}
-            className="rounded-full bg-sun px-4 py-2 text-sm font-medium text-ink hover:bg-sun/80"
-          >
-            {showForm ? 'Tutup form' : 'Buat sesi'}
-          </button>
-        ) : (
-          <Link to="/login" className="text-sm font-medium text-sage-deep underline">Masuk untuk membuat sesi</Link>
-        )}
-      </header>
+      </section>
 
       {showForm && (
         <MeetupForm
@@ -103,8 +121,10 @@ export default function MeetupsPage() {
             type="button"
             aria-pressed={energy === value}
             onClick={() => setEnergy(value)}
-            className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-              energy === value ? 'bg-sage-deep text-white' : 'border border-line bg-paper hover:bg-line/60'
+            className={`cursor-pointer rounded-full px-3.5 py-1.5 text-sm font-medium transition-all duration-200 ${
+              energy === value
+                ? 'bg-sage-deep text-white shadow-xs'
+                : 'border border-line bg-paper text-ink hover:border-sage/50 hover:bg-line/50'
             }`}
           >
             {label}
@@ -115,7 +135,7 @@ export default function MeetupsPage() {
       {(error || actions.error) && <p role="alert" className="text-sm text-clay">{error || actions.error}</p>}
       {loading && <p className="text-sm text-muted">Memuat sesi…</p>}
       {!loading && meetups.length === 0 && !error && (
-        <p className="rounded-2xl border border-dashed border-line p-4 text-sm text-muted">Belum ada sesi mendatang.</p>
+        <p className="rounded-2xl border border-dashed border-line bg-paper/50 p-4 text-sm text-muted">Belum ada sesi mendatang.</p>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -133,6 +153,14 @@ export default function MeetupsPage() {
             onCheckIn={actions.checkIn}
           />
         ))}
+
+        {!loading && (
+          <CreateSessionInviteCard
+            loggedIn={Boolean(user)}
+            isOpen={showForm}
+            onToggle={toggleFormFromCard}
+          />
+        )}
       </div>
     </div>
   )
@@ -212,13 +240,13 @@ function MeetupForm({ initialZoneId, onCreated }) {
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <div>
+        <div className="min-w-0">
           <label htmlFor="energy" className="text-sm font-medium">Tingkat energi</label>
           <select id="energy" value={form.energy_level} onChange={set('energy_level')} className={input}>
             {Object.entries(ENERGY_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         </div>
-        <div>
+        <div className="min-w-0">
           <label htmlFor="capacity" className="text-sm font-medium">Kuota (2-12)</label>
           <input id="capacity" type="number" min="2" max="12" required value={form.capacity} onChange={set('capacity')} className={input} />
         </div>
@@ -232,10 +260,95 @@ function MeetupForm({ initialZoneId, onCreated }) {
       {error && <p role="alert" className="text-sm text-clay md:col-span-2">{error}</p>}
 
       <div className="md:col-span-2">
-        <button type="submit" disabled={busy} className="rounded-full bg-sage-deep px-5 py-2 text-sm font-medium text-white hover:bg-sage-deep/90 disabled:opacity-60">
+        <button type="submit" disabled={busy} className="cursor-pointer rounded-full bg-sage-deep px-5 py-2 text-sm font-medium text-white hover:bg-sage-deep/90 disabled:opacity-60">
           {busy ? 'Menyimpan…' : 'Buat sesi'}
         </button>
       </div>
     </form>
+  )
+}
+
+function CreateSessionInviteCard({ loggedIn, isOpen, onToggle }) {
+  const cardClass =
+    'group flex h-full min-h-[12rem] w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-line bg-paper/50 p-6 text-center transition-all duration-200 hover:border-sage hover:bg-paper'
+
+  const content = (
+    <>
+      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-sun/25 text-sun-deep transition-transform duration-200 group-hover:scale-105">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5" aria-hidden="true">
+          <path d="M10 4v12M4 10h12" strokeLinecap="round" />
+        </svg>
+      </span>
+      <h3 className="mt-3 text-base font-semibold text-ink">
+        {loggedIn ? (isOpen ? 'Tutup form buat sesi' : 'Buat sesi baru') : 'Buat sesi baru'}
+      </h3>
+      <p className="mt-1 max-w-[15rem] text-xs leading-relaxed text-muted">
+        {loggedIn
+          ? 'Punya ide kegiatan tenang seperti baca hening atau jalan pagi? Ajak teman bergabung.'
+          : 'Masuk terlebih dahulu untuk mengajak orang lain berkumpul di zona tenang.'}
+      </p>
+      <span className="mt-3 inline-flex items-center rounded-full bg-sun/85 px-3.5 py-1 text-xs font-medium text-ink transition-colors group-hover:bg-sun">
+        {loggedIn ? (isOpen ? 'Tutup form' : 'Buat sesi') : 'Masuk untuk membuat sesi'}
+      </span>
+    </>
+  )
+
+  if (!loggedIn) {
+    return (
+      <Link to="/login" className={cardClass}>
+        {content}
+      </Link>
+    )
+  }
+
+  return (
+    <button type="button" onClick={onToggle} className={`${cardClass} cursor-pointer`}>
+      {content}
+    </button>
+  )
+}
+
+function MorningWalkIllustration() {
+  return (
+    <svg
+      viewBox="0 0 180 112"
+      aria-hidden="true"
+      className="h-20 w-28 shrink-0 sm:-my-2 sm:h-32 sm:w-48"
+    >
+      {/* Pendar matahari fajar */}
+      <circle cx="122" cy="58" r="32" className="fill-sun/25" />
+      <circle cx="122" cy="58" r="22" className="fill-sun/45" />
+      <path d="M104 60 A18 18 0 0 1 140 60 Z" className="fill-sun" />
+      <g strokeWidth="2.2" strokeLinecap="round" className="stroke-sun">
+        <line x1="122" y1="34" x2="122" y2="27" />
+        <line x1="104" y1="42" x2="99" y2="37" />
+        <line x1="140" y1="42" x2="145" y2="37" />
+      </g>
+
+      {/* Awan lembut */}
+      <rect x="24" y="28" width="32" height="6" rx="3" className="fill-paper" />
+      <rect x="38" y="37" width="22" height="5" rx="2.5" className="fill-cream" />
+
+      {/* Bukit & jalan setapak pagi */}
+      <path d="M8 74 Q54 48 100 66 T172 68 L172 102 L8 102 Z" className="fill-sage/45" />
+      <path d="M8 84 Q66 64 120 78 T172 80 L172 102 L8 102 Z" className="fill-sage-deep/35" />
+      <path d="M18 102 Q76 88 158 92" fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-cream/85" />
+
+      {/* Orang berjalan santai menikmati pagi */}
+      <g transform="translate(64, 42)">
+        {/* Bayangan lembut di jalan */}
+        <ellipse cx="14" cy="49" rx="11" ry="2.5" className="fill-sage-deep/30" />
+        {/* Kepala */}
+        <circle cx="15" cy="8" r="5" className="fill-ink/85" />
+        {/* Badan / baju hangat clay */}
+        <path d="M10 15 C10 14 20 14 20 16 L21 31 L9 31 Z" className="fill-clay/85" />
+        {/* Lengan santai */}
+        <path d="M11 17 L5 26" fill="none" strokeWidth="2.6" strokeLinecap="round" className="stroke-ink/80" />
+        <path d="M19 17 L25 25" fill="none" strokeWidth="2.6" strokeLinecap="round" className="stroke-ink/80" />
+        {/* Kaki melangkah santai */}
+        <path d="M12 31 L7 47" fill="none" strokeWidth="3" strokeLinecap="round" className="stroke-sage-deep" />
+        <path d="M17 31 L23 46" fill="none" strokeWidth="3" strokeLinecap="round" className="stroke-sage-deep" />
+      </g>
+    </svg>
   )
 }

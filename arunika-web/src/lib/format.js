@@ -24,9 +24,9 @@ export const COMFORT_SCALE = {
 /** Warna penanda peta berdasarkan rata-rata kebisingan. */
 export function noiseColor(avg) {
   if (avg === null || avg === undefined) return '#9a97a3'
-  if (avg <= 2.2) return '#44705a'
-  if (avg <= 3.4) return '#e9a35b'
-  return '#c9674b'
+  if (avg <= 2.2) return '#2F5D50'
+  if (avg <= 3.4) return '#F4A259'
+  return '#C8664A'
 }
 
 export const toNumber = (v) => (v === null || v === undefined ? null : Number(v))

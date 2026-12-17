@@ -1,20 +1,28 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Fraunces", Georgia, serif;
+  /* Tipografi utama dan judul */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
 
-  --color-cream: #fbf6ee;
-  --color-paper: #fffdf9;
-  --color-ink: #2b2a33;
-  --color-muted: #6d6a75;
-  --color-line: #eadfce;
-  --color-sun: #e9a35b;
-  --color-sun-deep: #b9691f;
-  --color-sage: #7fa58b;
-  --color-sage-deep: #44705a;
-  --color-clay: #c9674b;
-  --color-mist: #e8eef0;
+  /* Warna dasar latar & teks bernuansa hangat */
+  --color-cream: #FBF5EC;
+  --color-paper: #FFFFFF;
+  --color-ink: #24302C;
+  --color-muted: #5F6B66;
+  --color-line: #EADFCF;
+
+  /* Warna aksen matahari pagi & alam yang tenang */
+  --color-sun: #F4A259;
+  --color-sun-deep: #B85C1E;
+  --color-sage: #8FB8A2;
+  --color-sage-deep: #2F5D50;
+  --color-clay: #C8664A;
+  --color-mist: #E3EFE8;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 html,
@@ -24,9 +32,13 @@ body,
 }
 
 body {
-  background: var(--color-cream);
+  background-color: var(--color-cream);
+  background-image: radial-gradient(circle at 50% 0%, rgba(244, 162, 89, 0.1), transparent 55%);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 h1,
@@ -34,6 +46,12 @@ h2,
 h3 {
   font-family: var(--font-display);
   letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+
+::selection {
+  background: rgba(244, 162, 89, 0.28);
+  color: var(--color-ink);
 }
 
 :focus-visible {
@@ -59,6 +77,10 @@ h3 {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   .breathe {
     animation: none;
   }

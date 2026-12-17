@@ -72,7 +72,7 @@ export default function ZonePage() {
 
   return (
     <div className="space-y-6">
-      <Link to="/" className="text-sm text-muted hover:underline">← Kembali ke peta</Link>
+      <Link to="/peta" className="text-sm text-muted hover:underline">← Kembali ke peta</Link>
 
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
