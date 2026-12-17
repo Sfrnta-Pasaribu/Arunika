@@ -54,10 +54,20 @@ class QuietZoneController extends Controller
         return response()->json($query->limit(200)->get());
     }
 
-    /** GET /quiet-zones/{zone} — detail, 5 laporan terbaru, dan meetup yang akan datang. */
-    public function show(QuietZone $zone): JsonResponse
+    /**
+     * GET /quiet-zones/{zone} — detail, 5 laporan terbaru, dan meetup yang akan datang.
+     * Zona yang belum disetujui hanya bisa dibuka oleh pengusulnya dan admin.
+     */
+    public function show(Request $request, int $zone): JsonResponse
     {
-        $zone = QuietZone::withComfort()->findOrFail($zone->id);
+        $model = QuietZone::withoutGlobalScopes()->findOrFail($zone);
+
+        if ($model->status !== 'approved') {
+            $viewer = $request->user('sanctum');
+            abort_unless($viewer && ($viewer->is_admin || $viewer->id === $model->created_by), 404);
+        }
+
+        $zone = QuietZone::withoutGlobalScopes()->withComfort()->findOrFail($zone);
 
         $zone->setRelation('latest_reports', ComfortReport::where('quiet_zone_id', $zone->id)
             ->with('user:id,name')->latest()->limit(5)->get());
@@ -70,7 +80,18 @@ class QuietZoneController extends Controller
         return response()->json($zone);
     }
 
-    /** POST /quiet-zones — pengguna mengusulkan zona tenang baru. */
+    /** GET /me/zones — usulan zona milik pengguna beserta statusnya. */
+    public function mine(Request $request): JsonResponse
+    {
+        $zones = QuietZone::withoutGlobalScopes()
+            ->where('created_by', $request->user()->id)
+            ->latest()
+            ->get(['id', 'name', 'category', 'status', 'rejection_reason', 'created_at']);
+
+        return response()->json($zones);
+    }
+
+    /** POST /quiet-zones — pengguna mengusulkan zona tenang baru (menunggu persetujuan admin). */
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -82,8 +103,18 @@ class QuietZoneController extends Controller
             'description' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $zone = QuietZone::create($data + ['created_by' => $request->user()->id]);
+        $user = $request->user();
 
-        return response()->json($zone, 201);
+        $zone = new QuietZone($data);
+        $zone->created_by = $user->id;
+        // usulan pengguna biasa menunggu persetujuan admin; usulan admin langsung tayang
+        $zone->status = $user->is_admin ? 'approved' : 'pending';
+        if ($user->is_admin) {
+            $zone->reviewed_by = $user->id;
+            $zone->reviewed_at = now();
+        }
+        $zone->save();
+
+        return response()->json($zone->only(['id', 'name', 'category', 'latitude', 'longitude', 'status']), 201);
     }
 }

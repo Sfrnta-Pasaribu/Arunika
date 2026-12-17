@@ -11,15 +11,26 @@ use Illuminate\Database\Seeder;
 /**
  * Data contoh untuk demo (Jakarta Pusat). Koordinat perkiraan, sesuaikan dengan kotamu.
  * Jalankan: php artisan db:seed --class=ArunikaSeeder
+ * Akun demo: demo@arunika.test / password123. Akun admin: admin@arunika.test / admin12345.
  */
 class ArunikaSeeder extends Seeder
 {
     public function run(): void
     {
         $demo = User::firstOrCreate(
-            ['email' => 'demo@arunika.test'],
-            ['name' => 'Demo Arunika', 'password' => 'password123']
+            ['email' => 'user@arunika.test'],
+            ['name' => 'User Arunika', 'password' => 'password123']
         );
+
+        // Akun admin untuk menyetujui usulan zona. Ganti kata sandinya sebelum dipakai di luar demo.
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@arunika.test'],
+            ['name' => 'Admin Arunika', 'password' => 'admin123']
+        );
+        if (! $admin->is_admin) {
+            $admin->is_admin = true;
+            $admin->save();
+        }
 
         $zones = [
             ['Taman Suropati', 'park', 'Menteng, Jakarta Pusat', -6.1995, 106.8330, 'Taman rindang dengan banyak bangku teduh.', [2, 2, 4]],

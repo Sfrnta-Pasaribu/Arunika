@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,14 +16,27 @@ class User extends Authenticatable
 
     protected $fillable = ['name', 'email', 'password'];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'avatar_path'];
+
+    protected $appends = ['avatar_url'];
 
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_admin' => 'boolean',
         ];
+    }
+
+    /** Alamat foto profil (relatif terhadap situs), atau null bila belum ada. */
+    protected function avatarUrl(): Attribute
+    {
+        return Attribute::get(function () {
+            $path = $this->attributes['avatar_path'] ?? null;
+
+            return $path ? '/'.$path : null;
+        });
     }
 
     public function joinedMeetups(): BelongsToMany

@@ -11,16 +11,35 @@ class QuietZone extends Model
 {
     public const CATEGORIES = ['park', 'library', 'cafe', 'other'];
 
+    public const STATUSES = ['pending', 'approved', 'rejected'];
+
     protected $fillable = ['name', 'category', 'address', 'latitude', 'longitude', 'description', 'created_by'];
 
     protected function casts(): array
     {
-        return ['latitude' => 'float', 'longitude' => 'float'];
+        return ['latitude' => 'float', 'longitude' => 'float', 'reviewed_at' => 'datetime'];
+    }
+
+    /**
+     * Secara bawaan hanya zona yang sudah disetujui admin yang terlihat di seluruh aplikasi
+     * (peta, laporan, sesi pertemuan, check-in). Halaman admin dan "usulanku" memakai
+     * withoutGlobalScopes() agar bisa melihat zona yang masih menunggu atau ditolak.
+     */
+    protected static function booted(): void
+    {
+        static::addGlobalScope('approved', function (Builder $query) {
+            $query->where('quiet_zones.status', 'approved');
+        });
     }
 
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
     }
 
     public function comfortReports(): HasMany

@@ -1,5 +1,8 @@
+import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { api } from '../lib/api'
 import { useAuth } from '../context/AuthContext.jsx'
+import Avatar from './Avatar.jsx'
 
 const navClass = ({ isActive }) =>
   `rounded-full px-3.5 py-1.5 text-sm font-medium transition-all duration-200 ${
@@ -38,13 +41,30 @@ function LogoMark({ size = 'md' }) {
 export default function Layout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const [pending, setPending] = useState(0)
+
+  const loadPending = useCallback(() => {
+    if (!user?.is_admin) {
+      setPending(0)
+      return
+    }
+    api('/admin/zones', { params: { status: 'pending' } })
+      .then((res) => setPending(res.counts.pending))
+      .catch(() => setPending(0))
+  }, [user?.is_admin])
+
+  useEffect(() => {
+    loadPending()
+    window.addEventListener('arunika:zones-moderated', loadPending)
+    return () => window.removeEventListener('arunika:zones-moderated', loadPending)
+  }, [loadPending])
 
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-[1000] border-b border-white/75 bg-white/65 shadow-[0_6px_24px_-12px_rgba(36,48,44,0.12)] backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-3 sm:px-6">
           <Link
-            to="/"
+            to={user?.is_admin ? '/admin' : '/'}
             aria-label="ARUNIKA Beranda"
             className="group flex items-center gap-2.5 rounded-full py-0.5 pr-1 transition-opacity hover:opacity-90"
           >
@@ -56,23 +76,44 @@ export default function Layout() {
             className="flex flex-wrap items-center gap-1 rounded-2xl border border-white/80 bg-white/60 p-1 shadow-[0_2px_10px_-6px_rgba(36,48,44,0.1)] sm:rounded-full"
             aria-label="Navigasi utama"
           >
-            <NavLink to="/" end className={navClass}>
-              Beranda
-            </NavLink>
-            <NavLink to="/peta" className={navClass}>
-              Peta
-            </NavLink>
-            <NavLink to="/meetups" className={navClass}>
-              Pertemuan
-            </NavLink>
-            {user && (
+            {user?.is_admin ? (
               <>
-                <NavLink to="/session" className={navClass}>
-                  Jeda layar
+                <NavLink to="/admin" className={navClass}>
+                  Dashboard
+                  {pending > 0 && (
+                    <span className="ml-1.5 rounded-full bg-clay px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                      {pending}
+                    </span>
+                  )}
                 </NavLink>
-                <NavLink to="/progress" className={navClass}>
-                  Perkembangan
+                <NavLink to="/peta" className={navClass}>
+                  Peta
                 </NavLink>
+              </>
+            ) : (
+              <>
+                <NavLink to="/" end className={navClass}>
+                  Beranda
+                </NavLink>
+                <NavLink to="/peta" className={navClass}>
+                  Peta
+                </NavLink>
+                <NavLink to="/meetups" className={navClass}>
+                  Pertemuan
+                </NavLink>
+                {user && (
+                  <>
+                    <NavLink to="/session" className={navClass}>
+                      Jeda layar
+                    </NavLink>
+                    <NavLink to="/progress" className={navClass}>
+                      Perkembangan
+                    </NavLink>
+                    <NavLink to={`/profil/${user.id}`} className={navClass}>
+                      Profil
+                    </NavLink>
+                  </>
+                )}
               </>
             )}
           </nav>
@@ -80,9 +121,19 @@ export default function Layout() {
           <div className="flex items-center gap-2 text-sm">
             {user ? (
               <>
-                <span className="hidden rounded-full bg-paper/80 px-3 py-1 text-xs font-medium text-muted ring-1 ring-line/70 sm:inline">
-                  Halo, {user.name.split(' ')[0]}
-                </span>
+                {user.is_admin ? (
+                  <span className="hidden items-center gap-2 rounded-full bg-sun/25 px-3 py-1 text-xs font-semibold text-sun-deep ring-1 ring-sun/40 sm:inline-flex">
+                    {user.name.split(' ')[0].toLowerCase() === 'admin' ? 'Admin' : `Admin · ${user.name.split(' ')[0]}`}
+                  </span>
+                ) : (
+                  <Link
+                    to={`/profil/${user.id}`}
+                    className="hidden items-center gap-2 rounded-full bg-paper/80 py-1 pr-3 pl-1 text-xs font-medium text-muted ring-1 ring-line/70 transition-colors hover:text-ink sm:inline-flex"
+                  >
+                    <Avatar name={user.name} url={user.avatar_url} className="h-6 w-6 text-[10px]" />
+                    Halo, {user.name.split(' ')[0]}
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={async () => {

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import ComfortBars from '../components/ComfortBars.jsx'
 import ProposeZoneForm from '../components/ProposeZoneForm.jsx'
 import ZoneMap from '../components/ZoneMap.jsx'
@@ -23,7 +23,11 @@ const CROWD_OPTIONS = [
 
 export default function MapPage() {
   const { user } = useAuth()
+  const isAdmin = Boolean(user?.is_admin)
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const focusId = Number(searchParams.get('zone')) || null
+  const focusedRef = useRef(null)
 
   const [filters, setFilters] = useState({ category: '', max_noise: '', max_crowd: '', q: '' })
   const [position, setPosition] = useState(null) // [lat, lng] pengguna
@@ -73,6 +77,16 @@ export default function MapPage() {
     }
   }, [filters, position, reloadKey])
 
+  // tautan /peta?zone=ID (mis. dari dashboard admin) menyorot satu tempat
+  useEffect(() => {
+    if (!focusId || focusedRef.current === focusId) return
+    const target = zones.find((z) => z.id === focusId)
+    if (!target) return
+    focusedRef.current = focusId
+    setSelectedId(target.id)
+    setCenter([Number(target.latitude), Number(target.longitude)])
+  }, [focusId, zones])
+
   const loadDetail = useCallback(async (id) => {
     if (!id) {
       setDetail(null)
@@ -92,7 +106,7 @@ export default function MapPage() {
   }, [])
 
   const loadJoined = useCallback(async () => {
-    if (!user) {
+    if (!user || user.is_admin) {
       setJoinedIds(new Set())
       return
     }
@@ -207,13 +221,22 @@ export default function MapPage() {
           >
             {position ? 'Tampilkan semua zona' : 'Zona di sekitarku'}
           </button>
-          <button
-            type="button"
-            onClick={proposing ? stopProposing : startProposing}
-            className="flex-1 cursor-pointer rounded-full border border-line bg-paper px-3.5 py-1.5 text-center text-xs font-medium whitespace-nowrap text-ink shadow-xs transition-all duration-200 hover:border-sage/50 hover:bg-line/50 active:scale-[0.98] sm:flex-none sm:px-4 sm:py-2 sm:text-sm"
-          >
-            {proposing ? 'Batal usul zona' : 'Usulkan zona baru'}
-          </button>
+          {isAdmin ? (
+            <Link
+              to="/admin"
+              className="flex-1 cursor-pointer rounded-full border border-line bg-paper px-3.5 py-1.5 text-center text-xs font-medium whitespace-nowrap text-ink shadow-xs transition-all duration-200 hover:border-sage/50 hover:bg-line/50 active:scale-[0.98] sm:flex-none sm:px-4 sm:py-2 sm:text-sm"
+            >
+              Kelola tempat di dashboard
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={proposing ? stopProposing : startProposing}
+              className="flex-1 cursor-pointer rounded-full border border-line bg-paper px-3.5 py-1.5 text-center text-xs font-medium whitespace-nowrap text-ink shadow-xs transition-all duration-200 hover:border-sage/50 hover:bg-line/50 active:scale-[0.98] sm:flex-none sm:px-4 sm:py-2 sm:text-sm"
+            >
+              {proposing ? 'Batal usul zona' : 'Usulkan zona baru'}
+            </button>
+          )}
         </div>
       </header>
 
@@ -320,10 +343,18 @@ export default function MapPage() {
           {proposing ? (
             <ProposeZoneForm
               pick={pick}
+              onPointChange={(p) => {
+                setPick(p)
+                setCenter(p)
+              }}
               onCancel={stopProposing}
               onCreated={(zone) => {
                 stopProposing()
-                setNotice(`Terima kasih! “${zone.name}” sudah ditambahkan. Bantu yang lain dengan mengirim laporan kenyamanannya.`)
+                setNotice(
+                  zone.status === 'pending'
+                    ? `Terima kasih! “${zone.name}” sudah dikirim dan akan tampil di peta setelah disetujui admin. Pantau statusnya di halaman Profil.`
+                    : `“${zone.name}” sudah ditambahkan ke peta.`,
+                )
                 setReloadKey((k) => k + 1)
                 if (zone.latitude && zone.longitude) setCenter([zone.latitude, zone.longitude])
               }}
@@ -335,6 +366,7 @@ export default function MapPage() {
               loading={detailLoading}
               error={detailError}
               user={user}
+              isAdmin={isAdmin}
               joinedIds={joinedIds}
               checkingIn={checkingIn}
               checkInError={checkInError}
@@ -409,6 +441,7 @@ function SelectedZonePanel({
   loading,
   error,
   user,
+  isAdmin,
   joinedIds,
   checkingIn,
   checkInError,
@@ -466,116 +499,127 @@ function SelectedZonePanel({
             <ComfortBars noise={zone.avg_noise} crowd={zone.avg_crowd} lighting={zone.avg_lighting} />
           </div>
 
-          <div>
-            {user ? (
-              <button
-                type="button"
-                disabled={checkingIn}
-                onClick={() => onCheckIn(zone.id)}
-                className="w-full cursor-pointer rounded-full bg-sage-deep px-4 py-2 text-sm font-medium text-white shadow-xs transition-all duration-200 hover:bg-sage-deep/90 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {checkingIn ? 'Memproses check-in…' : 'Check-in di sini'}
-              </button>
-            ) : (
-              <Link
-                to="/login"
-                state={{ from: '/peta' }}
-                className="block w-full rounded-full bg-sun px-4 py-2 text-center text-sm font-medium text-ink shadow-xs transition-all duration-200 hover:bg-sun/85"
-              >
-                Masuk untuk check-in
-              </Link>
-            )}
-
-            {checkInError && (
-              <div role="alert" className="mt-2 rounded-xl border border-clay/30 bg-clay/10 px-3 py-2 text-xs text-clay">
-                <p>{checkInError}</p>
-                {checkInConflict && (
-                  <Link to="/session" className="mt-1 inline-block font-semibold text-sage-deep underline">
-                    Lihat check-in aktif di Jeda layar →
-                  </Link>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="rounded-xl border border-line/80 bg-cream/40 p-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-sans text-xs font-semibold tracking-wide text-muted uppercase">Sesi terdekat</h3>
-              <Link
-                to={user ? `/meetups?zone=${zone.id}` : '/login'}
-                className="text-xs font-medium text-sage-deep hover:underline"
-              >
-                + Buat sesi
+          {isAdmin ? (
+            <div className="rounded-xl border border-line/80 bg-cream/40 p-3 text-xs text-muted">
+              <p>Kamu masuk sebagai admin. Untuk mengubah data tempat ini, buka dashboard.</p>
+              <Link to="/admin" className="mt-1 inline-block font-semibold text-sage-deep hover:underline">
+                Buka dashboard admin →
               </Link>
             </div>
-
-            {loading && !detail ? (
-              <p className="mt-2 text-xs text-muted">Memuat sesi…</p>
-            ) : nearestMeetup ? (
-              <div className="mt-2 space-y-2">
-                <p className="text-sm leading-snug font-semibold text-ink break-words">{nearestMeetup.title}</p>
-                <p className="text-xs text-muted">
-                  {formatDateTime(nearestMeetup.starts_at)} · {nearestMeetup.participants_count}/{nearestMeetup.capacity} peserta
-                </p>
-
-                {meetupActions.error && (
-                  <p role="alert" className="text-xs text-clay">{meetupActions.error}</p>
-                )}
-
-                {!user ? (
+          ) : (
+            <>
+              <div>
+                {user ? (
+                  <button
+                    type="button"
+                    disabled={checkingIn}
+                    onClick={() => onCheckIn(zone.id)}
+                    className="w-full cursor-pointer rounded-full bg-sage-deep px-4 py-2 text-sm font-medium text-white shadow-xs transition-all duration-200 hover:bg-sage-deep/90 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {checkingIn ? 'Memproses check-in…' : 'Check-in di sini'}
+                  </button>
+                ) : (
                   <Link
                     to="/login"
                     state={{ from: '/peta' }}
-                    className="inline-block rounded-full bg-sun px-3.5 py-1.5 text-xs font-medium text-ink hover:bg-sun/85"
+                    className="block w-full rounded-full bg-sun px-4 py-2 text-center text-sm font-medium text-ink shadow-xs transition-all duration-200 hover:bg-sun/85"
                   >
-                    Masuk untuk bergabung
+                    Masuk untuk check-in
                   </Link>
-                ) : isHost ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-sun/25 px-2.5 py-1 text-xs font-medium text-sun-deep">Kamu host</span>
-                    <button
-                      type="button"
-                      disabled={meetupActions.busy}
-                      onClick={() => meetupActions.checkIn(nearestMeetup)}
-                      className="cursor-pointer rounded-full bg-sage-deep px-3.5 py-1.5 text-xs font-medium text-white hover:bg-sage-deep/90 disabled:opacity-50"
-                    >
-                      Check-in sesi
-                    </button>
+                )}
+
+                {checkInError && (
+                  <div role="alert" className="mt-2 rounded-xl border border-clay/30 bg-clay/10 px-3 py-2 text-xs text-clay">
+                    <p>{checkInError}</p>
+                    {checkInConflict && (
+                      <Link to="/session" className="mt-1 inline-block font-semibold text-sage-deep underline">
+                        Lihat check-in aktif di Jeda layar →
+                      </Link>
+                    )}
                   </div>
-                ) : isJoined ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={meetupActions.busy}
-                      onClick={() => meetupActions.checkIn(nearestMeetup)}
-                      className="cursor-pointer rounded-full bg-sage-deep px-3.5 py-1.5 text-xs font-medium text-white hover:bg-sage-deep/90 disabled:opacity-50"
-                    >
-                      Check-in sesi
-                    </button>
-                    <button
-                      type="button"
-                      disabled={meetupActions.busy}
-                      onClick={() => meetupActions.leave(nearestMeetup)}
-                      className="cursor-pointer rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-medium text-ink hover:bg-line/50 disabled:opacity-50"
-                    >
-                      Keluar
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={meetupActions.busy || meetupFull}
-                    onClick={() => meetupActions.join(nearestMeetup)}
-                    className="cursor-pointer rounded-full bg-sage-deep px-4 py-1.5 text-xs font-medium text-white hover:bg-sage-deep/90 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {meetupFull ? 'Kuota penuh' : 'Gabung'}
-                  </button>
                 )}
               </div>
-            ) : (
-              <p className="mt-2 text-xs text-muted">Belum ada sesi terdekat di zona ini.</p>
-            )}
-          </div>
+
+              <div className="rounded-xl border border-line/80 bg-cream/40 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-sans text-xs font-semibold tracking-wide text-muted uppercase">Sesi terdekat</h3>
+                  <Link
+                    to={user ? `/meetups?zone=${zone.id}` : '/login'}
+                    className="text-xs font-medium text-sage-deep hover:underline"
+                  >
+                    + Buat sesi
+                  </Link>
+                </div>
+
+                {loading && !detail ? (
+                  <p className="mt-2 text-xs text-muted">Memuat sesi…</p>
+                ) : nearestMeetup ? (
+                  <div className="mt-2 space-y-2">
+                    <p className="text-sm leading-snug font-semibold text-ink break-words">{nearestMeetup.title}</p>
+                    <p className="text-xs text-muted">
+                      {formatDateTime(nearestMeetup.starts_at)} · {nearestMeetup.participants_count}/{nearestMeetup.capacity} peserta
+                    </p>
+
+                    {meetupActions.error && (
+                      <p role="alert" className="text-xs text-clay">{meetupActions.error}</p>
+                    )}
+
+                    {!user ? (
+                      <Link
+                        to="/login"
+                        state={{ from: '/peta' }}
+                        className="inline-block rounded-full bg-sun px-3.5 py-1.5 text-xs font-medium text-ink hover:bg-sun/85"
+                      >
+                        Masuk untuk bergabung
+                      </Link>
+                    ) : isHost ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-full bg-sun/25 px-2.5 py-1 text-xs font-medium text-sun-deep">Kamu host</span>
+                        <button
+                          type="button"
+                          disabled={meetupActions.busy}
+                          onClick={() => meetupActions.checkIn(nearestMeetup)}
+                          className="cursor-pointer rounded-full bg-sage-deep px-3.5 py-1.5 text-xs font-medium text-white hover:bg-sage-deep/90 disabled:opacity-50"
+                        >
+                          Check-in sesi
+                        </button>
+                      </div>
+                    ) : isJoined ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={meetupActions.busy}
+                          onClick={() => meetupActions.checkIn(nearestMeetup)}
+                          className="cursor-pointer rounded-full bg-sage-deep px-3.5 py-1.5 text-xs font-medium text-white hover:bg-sage-deep/90 disabled:opacity-50"
+                        >
+                          Check-in sesi
+                        </button>
+                        <button
+                          type="button"
+                          disabled={meetupActions.busy}
+                          onClick={() => meetupActions.leave(nearestMeetup)}
+                          className="cursor-pointer rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-medium text-ink hover:bg-line/50 disabled:opacity-50"
+                        >
+                          Keluar
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={meetupActions.busy || meetupFull}
+                        onClick={() => meetupActions.join(nearestMeetup)}
+                        className="cursor-pointer rounded-full bg-sage-deep px-4 py-1.5 text-xs font-medium text-white hover:bg-sage-deep/90 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {meetupFull ? 'Kuota penuh' : 'Gabung'}
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <p className="mt-2 text-xs text-muted">Belum ada sesi terdekat di zona ini.</p>
+                )}
+              </div>
+            </>
+          )}
         </>
       )}
     </div>
