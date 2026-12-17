@@ -3,7 +3,7 @@
 namespace App\Support;
 
 /**
- * Membaca berkas CSV zona tenang.
+ * Membaca dan menulis berkas CSV zona tenang.
  * Kolom (baris pertama sebagai judul): name,category,latitude,longitude,address,description
  * Baris kosong dan baris berawalan # diabaikan. Murni PHP tanpa Laravel agar mudah diuji.
  */
@@ -24,7 +24,7 @@ class ZoneCsvParser
             return ['zones' => [], 'errors' => ['Berkas kosong atau hanya berisi baris judul.']];
         }
 
-        $header = array_map(fn ($h) => strtolower(trim($h)), str_getcsv(array_shift($lines)));
+        $header = array_map(fn ($h) => strtolower(trim($h)), str_getcsv(array_shift($lines), ',', '"', ''));
         foreach (['name', 'category', 'latitude', 'longitude'] as $required) {
             if (! in_array($required, $header, true)) {
                 return ['zones' => [], 'errors' => ["Kolom wajib '$required' tidak ada di baris judul."]];
@@ -37,7 +37,7 @@ class ZoneCsvParser
 
         foreach ($lines as $i => $line) {
             $number = $i + 2; // nomor baris data (baris 1 = judul)
-            $cells = str_getcsv($line);
+            $cells = str_getcsv($line, ',', '"', '');
             $row = [];
             foreach ($header as $idx => $key) {
                 $row[$key] = isset($cells[$idx]) ? trim($cells[$idx]) : '';
@@ -81,5 +81,34 @@ class ZoneCsvParser
         }
 
         return ['zones' => $zones, 'errors' => $errors];
+    }
+
+    /** Menambahkan baris zona di akhir berkas CSV (membuat berkas + judul bila belum ada). */
+    public static function append(string $path, array $zones): void
+    {
+        $needsHeader = ! is_file($path) || filesize($path) === 0;
+        $needsNewline = false;
+
+        if (! $needsHeader) {
+            $fh = fopen($path, 'rb');
+            fseek($fh, -1, SEEK_END);
+            $needsNewline = fread($fh, 1) !== "\n";
+            fclose($fh);
+        }
+
+        $fh = fopen($path, 'ab');
+        if ($needsHeader) {
+            fputcsv($fh, ['name', 'category', 'latitude', 'longitude', 'address', 'description'], ',', '"', '');
+        }
+        if ($needsNewline) {
+            fwrite($fh, "\n");
+        }
+        foreach ($zones as $z) {
+            fputcsv($fh, [
+                $z['name'], $z['category'], $z['latitude'], $z['longitude'],
+                $z['address'] ?? '', $z['description'] ?? '',
+            ], ',', '"', '');
+        }
+        fclose($fh);
     }
 }

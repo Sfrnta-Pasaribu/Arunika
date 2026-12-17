@@ -12,6 +12,7 @@ class ImportCsvZones extends Command
 {
     protected $signature = 'arunika:import-csv
         {file=database/data/zones.csv : Lokasi berkas CSV (relatif terhadap folder proyek)}
+        {--update : Perbarui jenis, koordinat, alamat, dan deskripsi zona yang namanya sudah ada}
         {--demo-reports : Tambahkan satu laporan "data demo" per zona baru}
         {--remove-sample : Hapus zona fiktif "Kafe Baca Contoh" dari seeder lama}
         {--dry-run : Tampilkan hasil saja tanpa menyimpan}';
@@ -42,36 +43,53 @@ class ImportCsvZones extends Command
             $this->info($removed ? 'Zona fiktif "Kafe Baca Contoh" dihapus.' : 'Zona fiktif tidak ditemukan (sudah bersih).');
         }
 
-        $existing = QuietZone::pluck('name')->map(fn ($n) => mb_strtolower($n))->all();
-        $skipped = array_filter($zones, fn ($z) => in_array(mb_strtolower($z['name']), $existing, true));
-        $zones = array_values(array_filter($zones, fn ($z) => ! in_array(mb_strtolower($z['name']), $existing, true)));
+        $existingNames = QuietZone::pluck('name')->map(fn ($n) => mb_strtolower($n))->all();
+        $isExisting = fn ($z) => in_array(mb_strtolower($z['name']), $existingNames, true);
 
-        foreach ($skipped as $z) {
-            $this->line('Dilewati (sudah ada): '.$z['name']);
+        $existing = array_values(array_filter($zones, $isExisting));
+        $new = array_values(array_filter($zones, fn ($z) => ! $isExisting($z)));
+
+        if ($this->option('update')) {
+            foreach ($existing as $z) {
+                $this->line('Akan diperbarui: '.$z['name']);
+            }
+        } else {
+            foreach ($existing as $z) {
+                $this->line('Dilewati (sudah ada): '.$z['name'].'  [pakai --update untuk memperbarui]');
+            }
+            $existing = [];
         }
 
-        if (empty($zones)) {
+        if (empty($new) && empty($existing)) {
             $this->warn('Tidak ada zona baru untuk disimpan.');
 
             return self::SUCCESS;
         }
 
-        $this->table(
-            ['Nama', 'Jenis', 'Lat', 'Lng', 'Alamat'],
-            array_map(fn ($z) => [$z['name'], $z['category'], $z['latitude'], $z['longitude'], $z['address'] ?? '-'], $zones)
-        );
+        if (! empty($new)) {
+            $this->table(
+                ['Nama', 'Jenis', 'Lat', 'Lng', 'Alamat'],
+                array_map(fn ($z) => [$z['name'], $z['category'], $z['latitude'], $z['longitude'], $z['address'] ?? '-'], $new)
+            );
+        }
 
         if ($this->option('dry-run')) {
-            $this->info(count($zones).' zona valid (dry-run, tidak disimpan).');
+            $this->info(count($new).' zona baru dan '.count($existing).' pembaruan valid (dry-run, tidak disimpan).');
 
             return self::SUCCESS;
+        }
+
+        foreach ($existing as $z) {
+            $data = ['category' => $z['category'], 'latitude' => $z['latitude'], 'longitude' => $z['longitude']]
+                + array_filter(['address' => $z['address'], 'description' => $z['description']], fn ($v) => $v !== null);
+            QuietZone::where('name', $z['name'])->update($data);
         }
 
         $demoUser = $this->option('demo-reports')
             ? User::firstOrCreate(['email' => 'demo@arunika.test'], ['name' => 'Demo Arunika', 'password' => 'password123'])
             : null;
 
-        foreach ($zones as $z) {
+        foreach ($new as $z) {
             $zone = QuietZone::create($z);
 
             if ($demoUser) {
@@ -87,7 +105,7 @@ class ImportCsvZones extends Command
             }
         }
 
-        $this->info(count($zones).' zona berhasil disimpan.'.($demoUser ? ' Setiap zona diberi satu laporan "data demo".' : ''));
+        $this->info(count($new).' zona baru disimpan, '.count($existing).' diperbarui.'.($demoUser ? ' Zona baru diberi satu laporan "data demo".' : ''));
 
         return self::SUCCESS;
     }
