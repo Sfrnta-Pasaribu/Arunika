@@ -124,7 +124,6 @@ export default function MapPage() {
             </li>
           ))}
         </ol>
-        <p className="mt-2 text-xs text-muted">Mendukung SDG 3: Kehidupan Sehat dan Sejahtera, dengan fokus kesehatan mental dan digital wellbeing.</p>
       </section>
 
       <section aria-label="Filter zona" className="flex flex-wrap items-end gap-3">

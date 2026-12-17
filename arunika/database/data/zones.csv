@@ -1,16 +1,45 @@
-# DAFTAR ZONA TENANG ARUNIKA
-# Kolom: name,category,latitude,longitude,address,description
-# category: park | library | cafe | other
-# Baris berawalan # dan baris kosong diabaikan. Zona yang namanya sudah ada di database dilewati.
-#
-# PENTING: koordinat di bawah ini PERKIRAAN dari ingatan. Cek tiap tempat di Google Maps sebelum dipakai:
-#   cari nama tempat -> klik kanan pada titiknya -> klik angka koordinat untuk menyalin -> tempel di sini
-#   (urutan Google Maps: lintang/latitude dulu, lalu bujur/longitude; pakai titik sebagai desimal).
-# Tambahkan tempat lain di bawah dengan format yang sama.
-#
 name,category,latitude,longitude,address,description
-Taman Monas (Monumen Nasional),park,-6.1754,106.8272,"Gambir, Jakarta Pusat","Lapangan dan taman luas di sekitar Monumen Nasional, banyak area teduh."
-Taman Lapangan Banteng,park,-6.1700,106.8347,"Sawah Besar, Jakarta Pusat","Taman kota dengan jalur jalan kaki dan area duduk."
-Taman Proklamasi,park,-6.2008,106.8318,"Menteng, Jakarta Pusat","Taman kecil di kawasan Menteng, cocok untuk duduk sejenak."
-Taman Literasi Martha Christina Tiahahu,park,-6.2436,106.7992,"Blok M, Kebayoran Baru, Jakarta Selatan","Taman dengan area baca terbuka."
-Perpustakaan Jakarta (Taman Ismail Marzuki),library,-6.1897,106.8396,"Cikini, Menteng, Jakarta Pusat","Perpustakaan umum milik pemerintah daerah di kompleks Taman Ismail Marzuki."
+"Taman Suropati",park,-6.199387,106.8326333,,
+"Taman Menteng",park,-6.1964087,106.8293106,,
+"Taman Cut Meutia",park,-6.1870601,106.834103,,
+"Taman Situ Lembang",park,-6.1977797,106.8346416,,
+"Taman Pandang Istana",park,-6.1721641,106.8233829,,
+"Museum Prasasti Jakarta",other,-6.1721706,106.8188695,,
+"Taman Lapangan Banteng",park,-6.170555,106.8350378,,
+"Taman Proklamator",park,-6.2032463,106.846814,,
+"Taman Ismail Marzuki",park,-6.1903164,106.8385378,,
+"Taman Monas (Monumen Nasional)",park,-6.1753917,106.8271533,,
+"Taman Langsat",park,-6.2440393,106.7929958,,
+"Taman Ayodya",park,-6.2453376,106.7945996,,
+"Taman Barito",park,-6.2451159,106.7938396,,
+"Taman Puring",park,-6.2413693,106.7886198,,
+"Taman Literasi Martha Christina Tiahahu",park,-6.2433125,106.798726,,
+"Tebet Eco Park",park,-6.2372018,106.8528973,,
+"Taman Kota Cattleya",park,-6.1819063,106.7944073,,
+"Hutan Kota GBK",park,-6.2218148,106.8076172,,
+"Hutan Kota Srengseng",park,-6.2106068,106.7645428,,
+"Perpustakaan Nasional Republik Indonesia",library,-6.1814519,106.8269647,,
+"Perpustakaan Nasional RI Salemba",library,-6.1987918,106.8513205,,
+"Perpustakaan Jakarta (HB Jassin)",library,-6.1899431,106.838357,,
+"Perpustakaan Kementerian Pendidikan dan Kebudayaan Republik Indonesia",library,-6.2252439,106.8019229,,
+"Library of Goethe-Institut Jakarta",library,-6.1901476,106.8318168,,
+"Titik Temu Cafe - Sarinah",cafe,-6.1878881,106.8234838,,
+"Tanatap Coffee Matraman",cafe,-6.2037323,106.8509342,,
+"COFFEE TO BREW / CTB MENTENG",cafe,-6.1930416,106.8265349,,
+"Cube Coffee Cikini",cafe,-6.1929584,106.8379661,,
+"Bakoel Koffie Cikini",cafe,-6.1878545,106.8369247,,
+"Toko kopian",cafe,-6.196713,106.8407185,,
+"Diskusi Kopi & Ruang Berbagi Bangka Kemang",cafe,-6.241213,106.8195161,,
+"Art Cafe Jakarta",cafe,-6.2535354,106.8145554,,
+"2CINTA COFFEE",cafe,-6.2555756,106.8086524,,
+"Etera Tebet",cafe,-6.2275379,106.8566064,,
+"Dua Coffee",cafe,-6.2372811,106.8536683,,
+"Muyen Coffee & Roastery Tebet",cafe,-6.2280665,106.8563359,,
+"Anomali Coffee",cafe,-6.2305277,106.8080848,,
+"Ombé Kofie Senopati",cafe,-6.2300471,106.8054876,,
+"Common Grounds Ground Zero",cafe,-6.2290007,106.8067511,,
+"Museum Nasional Indonesia",other,-6.1764703,106.8218125,,
+"Masjid Istiqlal - Jakarta",other,-6.1700167,106.8309518,,
+"Gereja Katedral Jakarta",other,-6.1692383,106.8333758,,
+"Galeri Nasional Indonesia",other,-6.1783479,106.8319643,,
+"Museum Bank Indonesia",other,-6.1372339,106.8128968,,
