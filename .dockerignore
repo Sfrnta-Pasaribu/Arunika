@@ -1,0 +1,6 @@
+**/node_modules
+arunika-web
+.git
+arunika/vendor
+arunika/.env
+arunika/database/database.sqlite
